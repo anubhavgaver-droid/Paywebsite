@@ -27,3 +27,29 @@ pre{position:relative;padding-top:42px;background:var(--soft);color:var(--ac);bo
 pre button{position:absolute;top:6px;right:6px;padding:3px 10px;font-size:13px;background:var(--card);color:var(--mut);border-color:var(--bd)}
 .card{border-radius:20px}table{border-collapse:collapse;min-width:520px;width:100%}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--bd)}
 .btn:not(.alt),#go{background:var(--fg);color:var(--bg)}header .btn{padding:9px 14px;font-size:14px}
+
+/* ===== glass look + 3D buttons ===== */
+:root{--mut:#394049;--glass:rgba(255,255,255,.68);--edge:rgba(255,255,255,.95);--line:rgba(20,30,50,.12)}
+:root[data-theme=dark]{--mut:#c3ccd6;--glass:rgba(30,38,48,.62);--edge:rgba(255,255,255,.16);--line:rgba(255,255,255,.12)}
+body{min-height:100vh;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+ background:radial-gradient(circle at 10% 8%,color-mix(in srgb,var(--ac) 30%,transparent),transparent 42%),
+ radial-gradient(circle at 92% 38%,rgba(56,150,255,.22),transparent 45%),
+ radial-gradient(circle at 25% 92%,rgba(219,39,119,.16),transparent 45%),var(--bg);background-attachment:fixed}
+header,.card,#menu,.pill{background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%)}
+.card,#menu{border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge),0 10px 30px rgba(10,20,40,.13)}
+.card{background-image:linear-gradient(135deg,var(--edge),transparent 38%)}
+header{border-bottom:1px solid var(--line);box-shadow:0 4px 18px rgba(10,20,40,.08)}
+h1,h2,h3{font-weight:800}
+input:not([type=checkbox]):not([type=color]){background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 2px 5px rgba(10,20,40,.09)}
+
+/* 3D buttons */
+button,.btn,#menu a{border-radius:12px;background-image:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.06) 48%,rgba(0,0,0,.08));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 5px 0 color-mix(in srgb,var(--ac) 60%,#000),0 10px 18px rgba(0,0,0,.22);
+ transition:transform .1s,box-shadow .1s,filter .15s;margin-bottom:5px}
+.btn:not(.alt),#go{background-image:linear-gradient(180deg,rgba(140,140,150,.45),transparent 55%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 0 color-mix(in srgb,var(--fg) 45%,var(--ac)),0 10px 18px rgba(0,0,0,.22)}
+button.alt,.btn.alt,header button{border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge),0 4px 0 color-mix(in srgb,var(--fg) 22%,var(--bg)),0 8px 14px rgba(0,0,0,.14)}
+button.red{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 5px 0 #5c1010,0 10px 18px rgba(0,0,0,.22)}
+#menu a{padding:10px 14px;margin:0 0 10px;font-weight:600;border:1px solid var(--line);background-color:var(--card);box-shadow:inset 0 1px 0 var(--edge),0 4px 0 color-mix(in srgb,var(--ac) 55%,var(--bg))}
+button:hover,.btn:hover,#menu a:hover{filter:brightness(1.08)}
+button:active,.btn:active,#menu a:active{transform:translateY(4px);box-shadow:inset 0 2px 5px rgba(0,0,0,.25),0 1px 0 rgba(0,0,0,.25)}
+pre button,.sw button{margin:0;box-shadow:0 2px 6px rgba(0,0,0,.25)}
