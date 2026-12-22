@@ -404,8 +404,8 @@ def ip_of(request):
     return request.headers.get("X-Forwarded-For", request.remote or "").split(",")[0].strip()
 
 
-def start_session(resp, request, uid):
-    resp.set_cookie("sid", make_session(uid), max_age=30 * 86400, httponly=True,
+def start_session(resp, request, uid, remember=True):
+    resp.set_cookie("sid", make_session(uid, 30 if remember else 1), max_age=30 * 86400 if remember else None, httponly=True,
                     secure=request.headers.get("X-Forwarded-Proto", request.scheme) == "https", samesite="Lax")
 
 
@@ -419,7 +419,7 @@ async def api_signup(request):
     if not uid:
         return J({"error": err}, status=400)
     resp = J({"ok": True})
-    start_session(resp, request, uid)
+    start_session(resp, request, uid, b.get("remember", True) is True)
     return resp
 
 
@@ -433,7 +433,7 @@ async def api_login(request):
     if not u:
         return J({"error": "Wrong email or password."}, status=400)
     resp = J({"ok": True})
-    start_session(resp, request, u["id"])
+    start_session(resp, request, u["id"], b.get("remember", True) is True)
     return resp
 
 
@@ -485,7 +485,8 @@ async def api_me(request):
     u = await session_user(request)
     if not u:
         return J({"error": "login"}, status=401)
-    return J({"email": u["email"], "gmail": u["gmail"] or "", "key_prefix": u["key_prefix"] or ""})
+    n = await q_one("SELECT COUNT(*) AS n FROM verified WHERE user_id=?", u["id"])
+    return J({"created": u["created"], "verified": n["n"], "email": u["email"], "gmail": u["gmail"] or "", "key_prefix": u["key_prefix"] or ""})
 
 
 async def api_mailbox(request):
@@ -559,7 +560,7 @@ def make_app():
     app.on_startup.append(on_startup)
     app.add_routes([
         web.get("/", page("index.html")), web.get("/privacy", page("privacy.html")), web.get("/dashboard", dashboard),
-        web.get("/health", health), web.get("/admin", page("admin.html")), web.post("/api/signup", api_signup),
+        web.get("/health", health), web.get("/ui.css", page("ui.css")), web.get("/ui.js", page("ui.js")), web.get("/admin", page("admin.html")), web.post("/api/signup", api_signup),
         web.post("/api/login", api_login), web.post("/api/password", api_password), web.get("/api/admin", api_admin),
         web.post("/api/admin", api_admin), web.get("/logout", logout), web.get("/api/me", api_me), web.post("/api/mailbox", api_mailbox),
         web.delete("/api/mailbox", api_mailbox), web.post("/api/key", api_key), web.post("/api/delete", api_delete),
