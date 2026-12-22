@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin</title>
+<style>
+:root{--bg:#0b1120;--card:#111a2e;--bd:#1e2a44;--fg:#e2e8f0;--mut:#94a3b8;--g:linear-gradient(90deg,#2563eb,#7c3aed)}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);line-height:1.6}
+main{max-width:860px;margin:auto;padding:18px}h1{font-size:clamp(28px,6vw,44px);line-height:1.15;margin:26px 0 8px}h1 span{background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mut{color:var(--mut)}.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px;margin:14px 0;overflow:auto}
+input{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid var(--bd);background:#0b1120;color:var(--fg);font-size:16px}
+button,.btn{display:inline-block;padding:12px 20px;border:0;border-radius:10px;background:var(--g);color:#fff;font-size:16px;cursor:pointer;text-decoration:none}
+button.alt{background:#1e2a44}button.red{background:#7f1d1d}pre{background:#0b1120;border:1px solid var(--bd);border-radius:10px;padding:12px;overflow:auto;font-size:13px;white-space:pre-wrap;word-break:break-word}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}code{color:#93c5fd}a{color:#93c5fd}.ok{color:#4ade80}.err{color:#f87171}footer{text-align:center;color:var(--mut);font-size:14px;margin:30px 0}
+</style></head><body><main></head><body><main><h1>Admin</h1>
+<div class="card" id="lg"><input id="k" type="password" placeholder="ADMIN_KEY"><button id="go">Open</button><p id="e" class="err"></p></div>
+<div class="card" id="ad" hidden><h3>Users</h3><div style="overflow:auto"><table style="width:100%;font-size:13px"><thead><tr><th>Email</th><th>Gmail</th><th>Key</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><p id="n" class="ok"></p></div>
+</main><script>
+var $=function(i){return document.getElementById(i)},K='';
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function api(b){return fetch('/api/admin',{method:b?'POST':'GET',headers:{'content-type':'application/json','X-Admin':K},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})})}
+function load(){api().then(function(x){if(x.s!==200){$('e').textContent='Wrong ADMIN_KEY (or it is not set).';return;}$('lg').hidden=true;$('ad').hidden=false;
+ $('tb').innerHTML=x.j.users.map(function(u){return '<tr><td>'+esc(u.email)+'</td><td>'+esc(u.gmail)+'</td><td>'+esc(u.key)+'</td><td><button class="alt" onclick="act(\''+u.id+'\',\'reset\')">New password</button> <button class="red" onclick="act(\''+u.id+'\',\'delete\')">Delete</button></td></tr>'}).join('')||'<tr><td colspan="4">No users yet.</td></tr>';});}
+function act(id,a){if(!confirm(a==='reset'?'Make a new password for this user?':'Delete this user and all data?'))return;api({id:id,action:a}).then(function(x){$('n').textContent=a==='reset'?'New password (send it to the user): '+x.j.password:'Deleted.';load();});}
+$('go').onclick=function(){K=$('k').value;load();};
+</script></body></html>

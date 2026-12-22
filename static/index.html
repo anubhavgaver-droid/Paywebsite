@@ -1,1 +1,33 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PayVerify - verify UPI payments for your bot</title>
+<style>
+:root{--bg:#0b1120;--card:#111a2e;--bd:#1e2a44;--fg:#e2e8f0;--mut:#94a3b8;--g:linear-gradient(90deg,#2563eb,#7c3aed)}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);line-height:1.6}
+main{max-width:860px;margin:auto;padding:18px}h1{font-size:clamp(28px,6vw,44px);line-height:1.15;margin:26px 0 8px}h1 span{background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mut{color:var(--mut)}.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px;margin:14px 0;overflow:auto}
+input{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid var(--bd);background:#0b1120;color:var(--fg);font-size:16px}
+button,.btn{display:inline-block;padding:12px 20px;border:0;border-radius:10px;background:var(--g);color:#fff;font-size:16px;cursor:pointer;text-decoration:none}
+button.alt{background:#1e2a44}button.red{background:#7f1d1d}pre{background:#0b1120;border:1px solid var(--bd);border-radius:10px;padding:12px;overflow:auto;font-size:13px;white-space:pre-wrap;word-break:break-word}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}code{color:#93c5fd}a{color:#93c5fd}.ok{color:#4ade80}.err{color:#f87171}footer{text-align:center;color:var(--mut);font-size:14px;margin:30px 0}
+</style></head><body><main></head><body><main>
+<h1>Verify UPI payments <span>automatically</span></h1>
+<p class="mut">Create an account, connect the Gmail that receives your payment emails, and get your own API key. Your Telegram bots or website then ask one API call whether a payment really arrived.</p>
+<div class="card"><div style="display:flex;gap:8px;margin-bottom:8px"><button id="tl" class="alt">Log in</button><button id="ts">Sign up</button></div>
+<input id="em" type="email" placeholder="Email address" autocomplete="username"><input id="pw" type="password" placeholder="Password (8+ characters)" autocomplete="current-password">
+<button id="go">Create account</button><p id="m" class="err"></p></div>
+<div class="grid"><div class="card"><b>1. Sign up</b><p class="mut">Email and password. Nothing else.</p></div>
+<div class="card"><b>2. Connect Gmail</b><p class="mut">Add an App Password so we can read your payment emails (read-only).</p></div>
+<div class="card"><b>3. Get your key</b><p class="mut">Use the same personal API key in all your bots.</p></div></div>
+<div class="card"><h3>Verify a payment</h3><pre>POST /api/v1/payment/verify
+Authorization: Bearer YOUR_API_KEY
 
+{ "utr": "620582593807", "amount": 45 }</pre>
+<p class="mut">Use <code>utr</code> or <code>transaction_id</code> (starts with FMPIB). Each payment can be verified once; payments of the last 24 hours are checked.</p></div>
+<div class="card"><h3>UPI QR</h3><pre>GET /api/v1/qr?upi_id=name@bank&amp;name=Shop&amp;amount=45&amp;format=png</pre><p class="mut">Returns a QR code (SVG, or PNG with <code>format=png</code>). No key needed.</p></div>
+<footer><a href="/privacy">Privacy &amp; data</a></footer></main>
+<script>
+var $=function(i){return document.getElementById(i)},mode='login';
+function setMode(m){mode=m;$('go').textContent=m==='login'?'Log in':'Create account';$('tl').className=m==='login'?'':'alt';$('ts').className=m==='login'?'alt':'';$('pw').autocomplete=m==='login'?'current-password':'new-password';$('m').textContent='';}
+$('tl').onclick=function(){setMode('login')};$('ts').onclick=function(){setMode('signup')};setMode('login');
+$('go').onclick=function(){$('m').textContent='';fetch(mode==='login'?'/api/login':'/api/signup',{method:'POST',headers:{'content-type':'application/json','X-CSRF':'1'},body:JSON.stringify({email:$('em').value,password:$('pw').value})})
+ .then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})}).then(function(x){if(x.s===200)location.href='/dashboard';else $('m').textContent=x.j.error||'Something went wrong.';}).catch(function(){$('m').textContent='Network error.';});};
+</script></body></html>

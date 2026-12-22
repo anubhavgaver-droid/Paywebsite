@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard - PayVerify</title><style>
+:root{--bg:#0b1120;--card:#111a2e;--bd:#1e2a44;--fg:#e2e8f0;--mut:#94a3b8;--g:linear-gradient(90deg,#2563eb,#7c3aed)}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);line-height:1.6}
+main{max-width:860px;margin:auto;padding:18px}h1{font-size:clamp(28px,6vw,44px);line-height:1.15;margin:26px 0 8px}h1 span{background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mut{color:var(--mut)}.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px;margin:14px 0;overflow:auto}
+input{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid var(--bd);background:#0b1120;color:var(--fg);font-size:16px}
+button,.btn{display:inline-block;padding:12px 20px;border:0;border-radius:10px;background:var(--g);color:#fff;font-size:16px;cursor:pointer;text-decoration:none}
+button.alt{background:#1e2a44}button.red{background:#7f1d1d}pre{background:#0b1120;border:1px solid var(--bd);border-radius:10px;padding:12px;overflow:auto;font-size:13px;white-space:pre-wrap;word-break:break-word}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}code{color:#93c5fd}a{color:#93c5fd}.ok{color:#4ade80}.err{color:#f87171}footer{text-align:center;color:var(--mut);font-size:14px;margin:30px 0}
+</style></head><body><main>
+<h1>Dashboard</h1><p class="mut">Signed in as <b id="em">...</b> &middot; <a href="/logout">Sign out</a></p>
+
+<div class="card"><h3>1. Connect your Gmail</h3>
+<p class="mut">Use the Gmail that receives your payment emails. Create an <b>App Password</b>: Google Account &rarr; Security &rarr; turn on 2-Step Verification &rarr; App passwords &rarr; create one named PayVerify (16 letters). We use it read-only and store it encrypted.</p>
+<p id="st" class="mut"></p>
+<input id="gm" type="email" placeholder="Gmail address"><input id="pw" type="password" placeholder="16-letter App Password">
+<button id="cn">Connect</button> <button id="dc" class="alt" hidden>Disconnect</button><p id="gmsg"></p></div>
+
+<div class="card"><h3>2. Your API key</h3><p class="mut" id="kp"></p>
+<button id="gk">Generate new key</button><p class="err" id="kw" hidden>Copy it now. It is shown only once. Generating a new key stops the old one.</p><pre id="kv" hidden></pre></div>
+
+<div class="card"><h3>3. Use it in your bot</h3>
+<pre id="ex"></pre></div>
+
+<div class="card"><h3>Test</h3><input id="k" type="password" placeholder="API key"><input id="u" placeholder="UTR (12 digits)"><input id="t" placeholder="or Transaction ID (FMPIB...)"><input id="a" placeholder="Amount (optional)">
+<button id="v">Verify</button><pre id="o">Result will appear here.</pre></div>
+
+<div class="card"><h3>QR generator</h3><input id="qu" placeholder="UPI ID, like name@bank"><input id="qn" placeholder="Name (optional)"><input id="qa" placeholder="Amount (optional)"><input id="qt" placeholder="Note (optional)">
+<button id="q">Make QR</button><div id="qo" style="margin-top:12px;background:#fff;border-radius:10px;padding:8px;display:none;max-width:260px"></div></div>
+
+<div class="card"><h3>Change password</h3><input id="op" type="password" placeholder="Current password" autocomplete="current-password"><input id="np" type="password" placeholder="New password (8+ characters)" autocomplete="new-password"><button id="cp" class="alt">Change password</button><p id="pm"></p></div>
+
+<div class="card"><h3>Delete my account</h3><p class="mut">Removes your Gmail connection, key and records.</p><button id="del" class="red">Delete everything</button></div>
+<footer><a href="/privacy">Privacy &amp; data</a></footer></main>
+<script>
+var $=function(i){return document.getElementById(i)};
+function api(p,m,b){return fetch(p,{method:m||'GET',headers:{'content-type':'application/json','X-CSRF':'1'},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})})}
+function ex(k){$('ex').textContent='import aiohttp\n\nasync def verify_payment(utr, amount):\n    async with aiohttp.ClientSession() as s:\n        async with s.post("'+location.origin+'/api/v1/payment/verify",\n                          headers={"Authorization": "Bearer '+(k||'YOUR_API_KEY')+'"},\n                          json={"utr": utr, "amount": amount}) as r:\n            return await r.json()\n\n# received: true  -> give the product\n# already_verified: true -> refuse (already used)';}
+function load(){api('/api/me').then(function(x){
+ if(x.s===401){location.href='/';return;}
+ var j=x.j;$('em').textContent=j.email;$('gm').value=j.gmail||j.email;
+ $('st').innerHTML=j.gmail?'<span class="ok">Connected: '+j.gmail.replace(/</g,'')+'</span>':'Not connected yet.';$('dc').hidden=!j.gmail;
+ $('kp').textContent=j.key_prefix?'Current key starts with '+j.key_prefix+'...':'You do not have a key yet.';ex('');});}
+$('cn').onclick=function(){$('gmsg').textContent='Checking with Gmail...';api('/api/mailbox','POST',{gmail:$('gm').value,app_password:$('pw').value}).then(function(x){
+ $('gmsg').className=x.s===200?'ok':'err';$('gmsg').textContent=x.s===200?'Connected!':(x.j.error||'Error');if(x.s===200){$('pw').value='';load();}});};
+$('dc').onclick=function(){if(confirm('Disconnect Gmail?'))api('/api/mailbox','DELETE').then(load);};
+$('gk').onclick=function(){api('/api/key','POST').then(function(x){if(x.s!==200)return;$('kv').hidden=false;$('kw').hidden=false;$('kv').textContent=x.j.key;$('k').value=x.j.key;ex(x.j.key);load();});};
+$('v').onclick=function(){var b={};if($('u').value.trim())b.utr=$('u').value.trim();if($('t').value.trim())b.transaction_id=$('t').value.trim();if($('a').value.trim())b.amount=$('a').value.trim();
+ $('o').textContent='Checking...';fetch('/api/v1/payment/verify',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+$('k').value.trim()},body:JSON.stringify(b)})
+ .then(function(r){return r.json()}).then(function(j){$('o').textContent=JSON.stringify(j,null,2)}).catch(function(){$('o').textContent='Network error'});};
+$('q').onclick=function(){var p=new URLSearchParams({upi_id:$('qu').value.trim()});if($('qn').value)p.set('name',$('qn').value);if($('qa').value)p.set('amount',$('qa').value);if($('qt').value)p.set('note',$('qt').value);
+ var img=new Image();img.style.width='100%';img.onload=function(){$('qo').innerHTML='';$('qo').appendChild(img);$('qo').style.display='block'};img.onerror=function(){alert('Enter a valid UPI ID (name@bank)')};img.src='/api/v1/qr?'+p.toString();};
+$('cp').onclick=function(){api('/api/password','POST',{old:$('op').value,new:$('np').value}).then(function(x){$('pm').className=x.s===200?'ok':'err';$('pm').textContent=x.s===200?'Password changed.':(x.j.error||'Error');if(x.s===200){$('op').value='';$('np').value='';}});};
+$('del').onclick=function(){if(confirm('Delete your account and all data?'))api('/api/delete','POST').then(function(){location.href='/'});};
+load();
+</script></body></html>
