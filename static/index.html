@@ -1,35 +1,48 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PayVerify - verify UPI payments for your bot</title>
-<link rel="stylesheet" href="/ui.css"><script src="/ui.js"></script></head><body><main>
-<h1>Verify UPI payments <span>automatically</span></h1>
-<p class="mut">Create an account, connect the Gmail that receives your payment emails, and get your own API key. Your Telegram bots or website then ask one API call whether a payment really arrived.</p>
-<p class="row"><a class="btn" href="#auth">Get your API key</a><a class="btn alt" href="#docs">Read the docs</a></p>
-<form class="card" id="auth"><div class="row"><button type="button" id="tl">Log in</button><button type="button" id="ts" class="alt">Sign up</button></div>
-<input id="em" type="email" placeholder="Email address" autocomplete="username" required>
-<input id="pw" type="password" placeholder="Password (8+ characters)" required>
-<input id="pw2" type="password" placeholder="Type the password again" autocomplete="new-password" hidden>
-<p class="mut" id="str" hidden></p>
-<label><input type="checkbox" id="sp"> Show password</label><br><label><input type="checkbox" id="rm" checked> Keep me signed in for 30 days</label>
-<p><button id="go">Log in</button></p><p id="m" class="err" role="alert"></p><p class="mut" id="fg">Forgot your password? Ask the site owner to reset it.</p></form>
-<div class="grid"><div class="card"><b>1. Sign up</b><p class="mut">Email and password. Nothing else.</p></div>
-<div class="card"><b>2. Connect Gmail</b><p class="mut">Add an App Password so we can read your payment emails (read-only).</p></div>
-<div class="card"><b>3. Get your key</b><p class="mut">Use the same personal API key in all your bots.</p></div></div>
-<div class="card" id="docs"><h3>Verify a payment</h3><pre>POST /api/v1/payment/verify
-Authorization: Bearer YOUR_API_KEY
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PayVerify - verify FamPay payments</title><link rel="stylesheet" href="/ui.css"><script src="/ui.js"></script></head><body><main><p class="pill">● Payment verification API, v1</p><h1>Verify FamPay<br>payments<br>in <span>one request.</span></h1><p class="mut">For bots and websites that must know a payment really arrived. Check by UTR or FamPay transaction ID against your own connected inbox.</p><p class="row"><a class="btn" href="/signup">Get your API key →</a><a class="btn alt" href="#docs">Read the docs</a></p><p class="dots"><b>UTR + FMPIB IDs</b><b>Your own inbox</b><b>Plain JSON answers</b></p><pre class="term">$ curl -X POST /api/v1/payment/verify
+  -H "Authorization: Bearer pv_••••"
+  -d '{"utr":"123456789012","amount":100}'
 
-{ "utr": "620582593807", "amount": 45 }</pre>
-<p class="mut">Use <code>utr</code> or <code>transaction_id</code> (starts with FMPIB). Each payment can be verified once; payments of the last 24 hours are checked.</p></div>
-<div class="card"><h3>UPI QR</h3><pre>GET /api/v1/qr?upi_id=name@bank&amp;name=Shop&amp;amount=45</pre><p class="mut">Returns a QR code (SVG). No key needed.</p></div>
-<footer><a href="/privacy">Privacy &amp; data</a></footer></main>
-<script>
-var $=function(i){return document.getElementById(i)},mode;
-function setMode(m){mode=m;var n=m==='signup';$('go').textContent=n?'Create account':'Log in';$('tl').className=n?'alt':'';$('ts').className=n?'':'alt';$('pw').autocomplete=n?'new-password':'current-password';$('pw2').hidden=$('str').hidden=!n;$('fg').hidden=n;$('m').textContent='';}
-$('tl').onclick=function(){setMode('login')};$('ts').onclick=function(){setMode('signup')};setMode('login');
-$('sp').onchange=function(){$('pw').type=$('pw2').type=this.checked?'text':'password'};
-$('pw').oninput=function(){var v=this.value,n=(v.length>=8)+(v.length>=12)+/[0-9]/.test(v)+/[^a-zA-Z0-9]/.test(v);$('str').textContent=v.length<8?'Use at least 8 characters.':'Password strength: '+(n>=3?'strong':n===2?'good':'weak')};
-$('auth').onsubmit=function(e){e.preventDefault();$('m').textContent='';
- if(mode==='signup'&&$('pw').value!==$('pw2').value){$('m').textContent='The two passwords do not match.';return}
- $('go').disabled=true;
- fetch('/api/'+mode,{method:'POST',headers:{'content-type':'application/json','X-CSRF':'1'},body:JSON.stringify({email:$('em').value,password:$('pw').value,remember:$('rm').checked})})
- .then(function(r){return r.json().then(function(j){if(r.ok)location.href='/dashboard';else $('m').textContent=j.error||'Something went wrong.'})})
- .catch(function(){$('m').textContent='Network error. Try again.'}).then(function(){$('go').disabled=false});};
-</script></body></html>
+{
+  "success": true,
+  "received": true,
+  "already_verified": false,
+  "amount": 100,
+  "currency": "INR",
+  "transaction_id": "FMPIB1234567890",
+  "utr": "123456789012",
+  "sender_name": "name@bank",
+  "date": "2026-12-22T10:30:00+05:30",
+  "message": "Payment verified."
+}</pre><p class="kick" id="overview">Overview</p><h2>One job, done properly.</h2><p class="mut">It answers one question: did the payment arrive or not?</p><div class="card"><i>🔑</i><h3>Your own API key</h3><p class="mut">A private key for your account only. Make a new one whenever you like.</p></div><div class="card"><i>✉️</i><h3>Runs off your inbox</h3><p class="mut">Connect the Gmail that gets your FamPay emails. It can differ from your login email.</p></div><div class="card"><i>🛡️</i><h3>UTR + FMPIB matching</h3><p class="mut">Add the exact amount for a stricter check. A payment is never counted twice.</p></div><p class="kick" id="guide">Gmail connection</p><h2>Connect your inbox.</h2><p class="mut">A Google App Password connects the inbox that receives payment emails.</p><div class="card"><h3>Connection guide</h3><ol><li>Pick the Gmail that receives your FamPay payment emails.</li><li>Turn on <a href="https://myaccount.google.com/security">2-Step Verification</a>.</li><li>Open <a href="https://myaccount.google.com/apppasswords">App Passwords</a>, create one named PayVerify and copy the 16 letters.</li><li>If Gmail settings show an IMAP option, enable it.</li><li>Sign up, then enter that Gmail and App Password in your dashboard. Never your normal Google password.</li><li>Generate your API key and save it. It is shown only once.</li></ol><p class="warn">You can revoke the App Password any time in your Google Account.</p><details><summary>Troubleshooting</summary><p class="mut">Login rejected: check the address, create a fresh App Password and confirm 2-Step Verification is on.</p></details><p><a class="btn" href="/dashboard#gmail">Connect Gmail and get API key</a></p><p class="mut">The App Password is stored encrypted. PayVerify is not affiliated with FamPay.</p></div><p class="kick" id="docs">Documentation</p><h2>API documentation</h2><p class="mut">One verify endpoint and one QR endpoint.</p><h3>Base URL</h3><pre><span class="base"></span></pre><div class="card"><em>POST</em> <code>/api/v1/payment/verify</code><p class="mut">Authorization: Bearer YOUR_API_KEY</p></div><h3>Example request</h3><pre>curl -X POST <span class="base"></span>/api/v1/payment/verify -H "Authorization: Bearer YOUR_API_KEY" -H "Content-Type: application/json" -d '{"utr":"123456789012"}'</pre><h3>Request by UTR</h3><pre>{
+  "utr": "123456789012",
+  "amount": 100
+}</pre><h3>Request by transaction ID</h3><pre>{
+  "transaction_id": "FMPIB1234567890"
+}</pre><h3>Optional exact amount</h3><pre>{
+  "utr": "123456789012",
+  "amount": 100
+}</pre><h3>Response: payment received</h3><pre>{
+  "success": true,
+  "received": true,
+  "already_verified": false,
+  "amount": 100,
+  "currency": "INR",
+  "transaction_id": "FMPIB1234567890",
+  "utr": "123456789012",
+  "sender_name": "name@bank",
+  "date": "2026-12-22T10:30:00+05:30",
+  "message": "Payment verified."
+}</pre><h3>Response: payment not found</h3><pre>{
+  "success": true,
+  "received": false,
+  "already_verified": false,
+  "message": "No matching payment found in the last 24 hours."
+}</pre><h3>Response: error (401)</h3><pre>{
+  "success": false,
+  "message": "Invalid API key"
+}</pre><h3>Response: already verified</h3><pre>{
+  "success": true,
+  "received": false,
+  "already_verified": true,
+  "message": "This payment was already verified earlier."
+}</pre><div class="card"><em>GET</em> <code>/api/v1/qr</code><p class="mut">No key needed</p></div><h3>UPI QR image (SVG)</h3><pre>GET <span class="base"></span>/api/v1/qr?upi_id=name@bank&amp;amount=100</pre><div class="card"><table><tr><th>Field</th><th>Type</th><th>Description</th></tr><tr><td>success</td><td>boolean</td><td>Whether the request ran.</td></tr><tr><td>received</td><td>boolean</td><td>Whether a new payment matched.</td></tr><tr><td>amount</td><td>number</td><td>Amount received.</td></tr><tr><td>currency</td><td>string</td><td>Always INR.</td></tr><tr><td>transaction_id</td><td>string</td><td>FMPIB ID.</td></tr><tr><td>utr</td><td>string</td><td>Bank reference, may be empty.</td></tr><tr><td>sender_name</td><td>string</td><td>Sender UPI ID, may be empty.</td></tr><tr><td>date</td><td>string</td><td>ISO timestamp.</td></tr><tr><td>already_verified</td><td>boolean</td><td>True if used before.</td></tr><tr><td>message</td><td>string</td><td>Short explanation.</td></tr></table></div><div class="card"><table><tr><th>HTTP</th><th>When</th></tr><tr><td>200</td><td>Check ran. Read <code>received</code>.</td></tr><tr><td>400</td><td>Bad JSON or invalid input.</td></tr><tr><td>401</td><td>API key missing or wrong.</td></tr><tr><td>409</td><td>Gmail not connected.</td></tr><tr><td>429</td><td>Too many requests.</td></tr><tr><td>502</td><td>Gmail could not be read.</td></tr></table></div><footer><a href="/privacy">Privacy &amp; data</a></footer></main></body></html>

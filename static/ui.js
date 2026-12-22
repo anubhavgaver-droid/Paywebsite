@@ -12,7 +12,8 @@ document.addEventListener('DOMContentLoaded',function(){
  var h=el('header');document.body.prepend(h);
  var logo=el('a','',h);logo.className='logo';logo.href='/';logo.textContent='Pay';el('span','Verify',logo);
  var t=el('button','◐',h);t.setAttribute('aria-label','Switch light or dark');
- var d=el('button','⋮',h);d.setAttribute('aria-label','Menu');d.setAttribute('aria-expanded','false');
+ var cta=el('a','Log in',h);cta.className='btn';cta.href='/login';
+ var d=el('button','☰',h);d.setAttribute('aria-label','Menu');d.setAttribute('aria-expanded','false');
  var m=el('div','',document.body);m.id='menu';m.hidden=true;
  var prof=el('div','',m);
  el('b','Theme',m);var row=el('div','',m);row.className='row';var btns={};
@@ -27,12 +28,14 @@ document.addEventListener('DOMContentLoaded',function(){
  function show(v){m.hidden=!v;d.setAttribute('aria-expanded',v)}
  d.onclick=function(e){e.stopPropagation();show(m.hidden)};
  m.onclick=function(e){e.stopPropagation()};document.addEventListener('click',function(){show(false)});
+ document.querySelectorAll('.base').forEach(function(s){s.textContent=location.origin});
+ document.querySelectorAll('main pre:not(.term):not([id])').forEach(function(p){var t=p.textContent,b=el('button','Copy',p);b.onclick=function(){navigator.clipboard.writeText(t).then(function(){b.textContent='Copied'})}});
  document.addEventListener('keydown',function(e){if(e.key==='Escape')show(false)});
  fetch('/api/me').then(function(r){return r.ok?r.json():null}).then(function(u){
-  if(!u){link('Log in / Sign up','/#auth');link('API docs','/#docs');link('Privacy','/privacy');return}
-  el('b','My profile',prof);var dl=el('dl','',prof);
-  [['Email',u.email],['Gmail',u.gmail||'Not connected'],['API key',u.key_prefix?u.key_prefix+'…':'Not created'],['Payments verified',String(u.verified)],['Member since',new Date(u.created*1000).toLocaleDateString()]].forEach(function(x){el('dt',x[0],dl);el('dd',x[1],dl)});
-  link('Connect Gmail','/dashboard#gmail');link('API key','/dashboard#key');link('Test console','/dashboard#test');link('Change password','/dashboard#password');link('Sign out','/logout');
+  if(!u){link('Log in','/login');link('Create account','/signup');link('Overview','/#overview');link('API docs','/#docs');link('Privacy','/privacy');return}
+  cta.textContent='Connect Gmail';cta.href='/dashboard#gmail';el('b','My profile',prof);var dl=el('dl','',prof);
+  [['Name',u.name||'Not set'],['Email',u.email],['Gmail',u.gmail||'Not connected'],['API key',u.key_prefix?u.key_prefix+'…':'Not created'],['Payments verified',String(u.verified)],['Member since',new Date(u.created*1000).toLocaleDateString()]].forEach(function(x){el('dt',x[0],dl);el('dd',x[1],dl)});
+  link('Connect Gmail','/dashboard#gmail');link('API key','/dashboard#key');link('Test console','/dashboard#test');link('Change password','/dashboard#password');link('API docs','/#docs');link('Log out','/logout');
  }).catch(function(){});
 });
 })();

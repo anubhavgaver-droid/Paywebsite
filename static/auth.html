@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PayVerify account</title><link rel="stylesheet" href="/ui.css"><script src="/ui.js"></script></head><body><main><h1 id="h"></h1><form class="card" id="f">
+<div id="su"><label>Full name<input id="nm" autocomplete="name" maxlength="60"></label></div>
+<label>Gmail / email<input id="em" type="email" autocomplete="username" required></label>
+<label>Password<input id="pw" type="password" minlength="8" required></label>
+<div id="su2"><label>Confirm password<input id="pw2" type="password"></label><p class="mut">Your payment Gmail can be different. You connect it after signing up.</p></div>
+<p><label><input type="checkbox" id="sp"> Show password</label><br><label><input type="checkbox" id="rm" checked> Keep me signed in</label></p>
+<button id="go"></button><p class="err" id="m" role="alert"></p><p id="alt"></p></form></main><script>
+var $=function(i){return document.getElementById(i)},up=location.pathname==='/signup';
+$('h').textContent=up?'Create your account':'Log in';$('go').textContent=up?'Create account':'Log in';
+$('su').hidden=$('su2').hidden=!up;$('nm').required=$('pw2').required=up;$('pw').autocomplete=up?'new-password':'current-password';
+$('alt').innerHTML=up?'Have an account? <a href="/login">Log in</a>':'New here? <a href="/signup">Create account</a><br><span class="mut">Forgot password? Ask the site owner to reset it.</span>';
+$('sp').onchange=function(){$('pw').type=$('pw2').type=this.checked?'text':'password'};
+$('f').onsubmit=function(e){e.preventDefault();if(up&&$('pw').value!==$('pw2').value){$('m').textContent='Passwords do not match.';return}
+$('go').disabled=true;fetch(up?'/api/signup':'/api/login',{method:'POST',headers:{'content-type':'application/json','X-CSRF':'1'},body:JSON.stringify({name:$('nm').value,email:$('em').value,password:$('pw').value,remember:$('rm').checked})}).then(function(r){return r.json().then(function(j){if(r.ok)location.href='/dashboard';else $('m').textContent=j.error||'Something went wrong.'})}).catch(function(){$('m').textContent='Network error.'}).then(function(){$('go').disabled=false})};
+</script></body></html>

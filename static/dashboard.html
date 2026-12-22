@@ -1,8 +1,8 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard - PayVerify</title><link rel="stylesheet" href="/ui.css"><script src="/ui.js"></script></head><body><main>
-<h1>Dashboard</h1><p class="mut">Signed in as <b id="em">...</b> &middot; <a href="/logout">Sign out</a></p>
+<h1>Dashboard</h1><p class="mut">Signed in as <b id="em">...</b> &middot; </p><p><a class="btn alt" href="/logout">Log out</a></p>
 
 <div class="card" id="gmail"><h3>1. Connect your Gmail</h3>
-<p class="mut">Use the Gmail that receives your payment emails. Create an <b>App Password</b>: Google Account &rarr; Security &rarr; turn on 2-Step Verification &rarr; App passwords &rarr; create one named PayVerify (16 letters). We use it read-only and store it encrypted.</p>
+<p class="mut">Use the Gmail that receives your payment emails (it can differ from your login email). Create an <b>App Password</b>: Google Account &rarr; Security &rarr; turn on 2-Step Verification &rarr; App passwords &rarr; create one named PayVerify (16 letters). We use it read-only and store it encrypted.</p>
 <p id="st" class="mut"></p>
 <input id="gm" type="email" placeholder="Gmail address"><input id="pw" type="password" placeholder="16-letter App Password">
 <button id="cn">Connect</button> <button id="dc" class="alt" hidden>Disconnect</button><p id="gmsg"></p></div>
@@ -28,8 +28,8 @@ var $=function(i){return document.getElementById(i)};
 function api(p,m,b){return fetch(p,{method:m||'GET',headers:{'content-type':'application/json','X-CSRF':'1'},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})})}
 function ex(k){$('ex').textContent='import aiohttp\n\nasync def verify_payment(utr, amount):\n    async with aiohttp.ClientSession() as s:\n        async with s.post("'+location.origin+'/api/v1/payment/verify",\n                          headers={"Authorization": "Bearer '+(k||'YOUR_API_KEY')+'"},\n                          json={"utr": utr, "amount": amount}) as r:\n            return await r.json()\n\n# received: true  -> give the product\n# already_verified: true -> refuse (already used)';}
 function load(){api('/api/me').then(function(x){
- if(x.s===401){location.href='/';return;}
- var j=x.j;$('em').textContent=j.email;$('gm').value=j.gmail||j.email;
+ if(x.s===401){location.href='/login';return;}
+ var j=x.j;$('em').textContent=j.email;$('gm').value=j.gmail||'';
  $('st').innerHTML=j.gmail?'<span class="ok">Connected: '+j.gmail.replace(/</g,'')+'</span>':'Not connected yet.';$('dc').hidden=!j.gmail;
  $('kp').textContent=j.key_prefix?'Current key starts with '+j.key_prefix+'...':'You do not have a key yet.';ex('');});}
 $('cn').onclick=function(){$('gmsg').textContent='Checking with Gmail...';api('/api/mailbox','POST',{gmail:$('gm').value,app_password:$('pw').value}).then(function(x){
