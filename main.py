@@ -63,6 +63,13 @@ def _pg(sql):
     return "".join(out)
 
 
+async def add_name_column():
+    try:
+        await q_exec("ALTER TABLE users ADD COLUMN name TEXT")
+    except Exception:
+        pass  # already there
+
+
 async def db_init():
     global _pool, _lite
     if DATABASE_URL:
@@ -174,7 +181,7 @@ FAKE_HASH = hash_pw("not-a-real-password")
 EMAIL_RE = r"[\w.+\-]+@[\w.\-]+\.\w{2,}"
 
 
-async def register(email, pw):
+async def register(email, pw, name=""):
     email = (email or "").strip().lower()
     if not re.fullmatch(EMAIL_RE, email):
         return None, "Enter a valid email address."
@@ -185,7 +192,7 @@ async def register(email, pw):
     uid = secrets.token_hex(8)
     h = await asyncio.to_thread(hash_pw, pw)
     try:
-        await q_exec("INSERT INTO users(id,email,pw_hash,created) VALUES(?,?,?,?)", uid, email, h, int(time.time()))
+        await q_exec("INSERT INTO users(id,email,pw_hash,created,name) VALUES(?,?,?,?,?)", uid, email, h, int(time.time()), str(name or "").strip()[:60])
     except Exception:
         return None, "This email is already registered. Please log in."
     return uid, ""
@@ -415,7 +422,7 @@ async def api_signup(request):
     if limited("signup:" + ip_of(request), 8, 3600):
         return J({"error": "Too many sign-ups from this network. Try later."}, status=429)
     b = await request.json()
-    uid, err = await register(b.get("email"), b.get("password"))
+    uid, err = await register(b.get("email"), b.get("password"), b.get("name"))
     if not uid:
         return J({"error": err}, status=400)
     resp = J({"ok": True})
@@ -486,7 +493,7 @@ async def api_me(request):
     if not u:
         return J({"error": "login"}, status=401)
     n = await q_one("SELECT COUNT(*) AS n FROM verified WHERE user_id=?", u["id"])
-    return J({"created": u["created"], "verified": n["n"], "email": u["email"], "gmail": u["gmail"] or "", "key_prefix": u["key_prefix"] or ""})
+    return J({"name": u.get("name") or "", "created": u["created"], "verified": n["n"], "email": u["email"], "gmail": u["gmail"] or "", "key_prefix": u["key_prefix"] or ""})
 
 
 async def api_mailbox(request):
@@ -543,7 +550,7 @@ def page(name):
 
 async def dashboard(request):
     if not await session_user(request):
-        raise web.HTTPFound("/")
+        raise web.HTTPFound("/login")
     return web.FileResponse(os.path.join(STATIC, "dashboard.html"))
 
 
@@ -553,6 +560,7 @@ async def health(request):
 
 async def on_startup(app):
     await db_init()
+    await add_name_column()
 
 
 def make_app():
@@ -560,7 +568,7 @@ def make_app():
     app.on_startup.append(on_startup)
     app.add_routes([
         web.get("/", page("index.html")), web.get("/privacy", page("privacy.html")), web.get("/dashboard", dashboard),
-        web.get("/health", health), web.get("/ui.css", page("ui.css")), web.get("/ui.js", page("ui.js")), web.get("/admin", page("admin.html")), web.post("/api/signup", api_signup),
+        web.get("/health", health), web.get("/login", page("auth.html")), web.get("/signup", page("auth.html")), web.get("/ui.css", page("ui.css")), web.get("/ui.js", page("ui.js")), web.get("/admin", page("admin.html")), web.post("/api/signup", api_signup),
         web.post("/api/login", api_login), web.post("/api/password", api_password), web.get("/api/admin", api_admin),
         web.post("/api/admin", api_admin), web.get("/logout", logout), web.get("/api/me", api_me), web.post("/api/mailbox", api_mailbox),
         web.delete("/api/mailbox", api_mailbox), web.post("/api/key", api_key), web.post("/api/delete", api_delete),
