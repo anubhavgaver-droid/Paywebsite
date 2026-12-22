@@ -1,0 +1,4 @@
+aiohttp
+segno
+cryptography
+asyncpg
