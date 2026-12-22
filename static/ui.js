@@ -1,0 +1,38 @@
+(function(){
+var R=document.documentElement,dark=matchMedia('(prefers-color-scheme: dark)');
+function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+var theme=get('pv-theme')||'system';
+function apply(){R.dataset.theme=theme==='system'?(dark.matches?'dark':'light'):theme}
+function accent(c){if(!/^#[0-9a-f]{6}$/i.test(c||''))return;var n=parseInt(c.slice(1),16);R.style.setProperty('--ac',c);
+ R.style.setProperty('--on',((n>>16)*299+(n>>8&255)*587+(n&255)*114)/1000>150?'#000':'#fff');set('pv-accent',c)}
+apply();accent(get('pv-accent'));dark.addEventListener('change',apply);
+function el(t,text,p){var e=document.createElement(t);if(text)e.textContent=text;if(p)p.appendChild(e);return e}
+document.addEventListener('DOMContentLoaded',function(){
+ var h=el('header');document.body.prepend(h);
+ var logo=el('a','',h);logo.className='logo';logo.href='/';logo.textContent='Pay';el('span','Verify',logo);
+ var t=el('button','◐',h);t.setAttribute('aria-label','Switch light or dark');
+ var d=el('button','⋮',h);d.setAttribute('aria-label','Menu');d.setAttribute('aria-expanded','false');
+ var m=el('div','',document.body);m.id='menu';m.hidden=true;
+ var prof=el('div','',m);
+ el('b','Theme',m);var row=el('div','',m);row.className='row';var btns={};
+ function mark(){for(var k in btns)btns[k].className=k===theme?'':'alt'}
+ function pick(v){theme=v;set('pv-theme',v);apply();mark()}
+ [['light','Light'],['dark','Dark'],['system','System']].forEach(function(o){var b=btns[o[0]]=el('button',o[1],row);b.onclick=function(){pick(o[0])}});mark();
+ t.onclick=function(){pick(R.dataset.theme==='dark'?'light':'dark')};
+ el('b','Colour',m);var sw=el('div','',m);sw.className='sw';
+ ['#0a8f55','#2563eb','#7c3aed','#db2777','#ea580c'].forEach(function(c){var b=el('button','',sw);b.style.background=c;b.setAttribute('aria-label','Colour '+c);b.onclick=function(){accent(c)}});
+ var ci=el('input','',sw);ci.type='color';ci.value=get('pv-accent')||'#0a8f55';ci.setAttribute('aria-label','Custom colour');ci.oninput=function(){accent(ci.value)};
+ function link(text,href){var a=el('a',text,m);a.href=href;a.onclick=function(){show(false)}}
+ function show(v){m.hidden=!v;d.setAttribute('aria-expanded',v)}
+ d.onclick=function(e){e.stopPropagation();show(m.hidden)};
+ m.onclick=function(e){e.stopPropagation()};document.addEventListener('click',function(){show(false)});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')show(false)});
+ fetch('/api/me').then(function(r){return r.ok?r.json():null}).then(function(u){
+  if(!u){link('Log in / Sign up','/#auth');link('API docs','/#docs');link('Privacy','/privacy');return}
+  el('b','My profile',prof);var dl=el('dl','',prof);
+  [['Email',u.email],['Gmail',u.gmail||'Not connected'],['API key',u.key_prefix?u.key_prefix+'…':'Not created'],['Payments verified',String(u.verified)],['Member since',new Date(u.created*1000).toLocaleDateString()]].forEach(function(x){el('dt',x[0],dl);el('dd',x[1],dl)});
+  link('Connect Gmail','/dashboard#gmail');link('API key','/dashboard#key');link('Test console','/dashboard#test');link('Change password','/dashboard#password');link('Sign out','/logout');
+ }).catch(function(){});
+});
+})();
