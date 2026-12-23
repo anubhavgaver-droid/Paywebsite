@@ -31,6 +31,7 @@ document.addEventListener('DOMContentLoaded',function(){
  document.querySelectorAll('.base').forEach(function(s){s.textContent=location.origin});
  document.querySelectorAll('main pre:not(.term):not([id])').forEach(function(p){var t=p.textContent,b=el('button','Copy',p);b.onclick=function(){navigator.clipboard.writeText(t).then(function(){b.textContent='Copied'})}});
  document.addEventListener('keydown',function(e){if(e.key==='Escape')show(false)});
+ document.querySelectorAll('footer').forEach(function(x){x.remove()});
  var f=el('footer','',document.body);
  if(location.pathname!=='/privacy'){var pb=el('a','Privacy & data',f);pb.className='btn alt';pb.href='/privacy'}
  var by=el('p','',f);by.className='by';by.appendChild(document.createTextNode('Made by '));
