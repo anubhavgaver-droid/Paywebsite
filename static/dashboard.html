@@ -22,7 +22,7 @@
 <div class="card" id="password"><h3>Change password</h3><input id="op" type="password" placeholder="Current password" autocomplete="current-password"><input id="np" type="password" placeholder="New password (8+ characters)" autocomplete="new-password"><button id="cp" class="alt">Change password</button><p id="pm"></p></div>
 
 <div class="card"><h3>Delete my account</h3><p class="mut">Removes your Gmail connection, key and records.</p><button id="del" class="red">Delete everything</button></div>
-<footer><a href="/privacy">Privacy &amp; data</a></footer></main>
+</main>
 <script>
 var $=function(i){return document.getElementById(i)};
 function api(p,m,b){return fetch(p,{method:m||'GET',headers:{'content-type':'application/json','X-CSRF':'1'},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})})}

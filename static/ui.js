@@ -31,6 +31,10 @@ document.addEventListener('DOMContentLoaded',function(){
  document.querySelectorAll('.base').forEach(function(s){s.textContent=location.origin});
  document.querySelectorAll('main pre:not(.term):not([id])').forEach(function(p){var t=p.textContent,b=el('button','Copy',p);b.onclick=function(){navigator.clipboard.writeText(t).then(function(){b.textContent='Copied'})}});
  document.addEventListener('keydown',function(e){if(e.key==='Escape')show(false)});
+ var f=el('footer','',document.body);
+ if(location.pathname!=='/privacy'){var pb=el('a','Privacy & data',f);pb.className='btn alt';pb.href='/privacy'}
+ var by=el('p','',f);by.className='by';by.appendChild(document.createTextNode('Made by '));
+ var tg=el('a','@KCXRY',by);tg.href='https://t.me/KCXRY';tg.target='_blank';tg.rel='noopener';
  fetch('/api/me').then(function(r){return r.ok?r.json():null}).then(function(u){
   if(!u){link('Log in','/login');link('Create account','/signup');link('Overview','/#overview');link('API docs','/#docs');link('Privacy','/privacy');return}
   cta.textContent='Connect Gmail';cta.href='/dashboard#gmail';el('b','My profile',prof);var dl=el('dl','',prof);
